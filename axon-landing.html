@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AXON · Autonomous Knowledge Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── FONT VARS (unchanged between modes) ── */
+:root {
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-ui:      'Inter', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+  --accent-fixed: #00f0ff;
+}
+
+/* ── DARK MODE (default) ── */
+[data-theme="dark"] {
+  --bg:          #050508;
+  --surface:     #0c0c12;
+  --surface-alt: #10101a;
+  --border:      #1a1a2a;
+  --accent:      #00f0ff;
+  --accent-dim:  #00f0ff22;
+  --accent-glow: #00f0ff08;
+  --text:        #e8e8f0;
+  --muted:       #55556a;
+  --dim:         #2a2a3a;
+  --dot-color:   #0f0f18;
+  --shadow-cta:  rgba(0,240,255,0.08);
+  --btn-hover-bg:  #000000;
+  --toggle-label: "◑  LIGHT_MODE";
+}
+
+/* ── LIGHT MODE ── */
+[data-theme="light"] {
+  --bg:          #f0f0f8;
+  --surface:     #e4e4f0;
+  --surface-alt: #eaeaf6;
+  --border:      #c4c4dc;
+  --accent:      #0088aa;
+  --accent-dim:  #0088aa22;
+  --accent-glow: #0088aa0a;
+  --text:        #0c0c1a;
+  --muted:       #5a5a7a;
+  --dim:         #9898b8;
+  --dot-color:   #d8d8ec;
+  --shadow-cta:  rgba(0,136,170,0.10);
+  --btn-hover-bg:  #f0f0f8;
+  --toggle-label: "◑  DARK_MODE";
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  cursor: none;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* ── THEME TOGGLE ── */
+#theme-toggle {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  padding: 8px 14px;
+  cursor: none;
+  transition: border-color 0.2s, color 0.2s, background 0.3s;
+  user-select: none;
+}
+#theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#theme-toggle .toggle-icon {
+  font-size: 13px;
+  color: var(--accent);
+  transition: color 0.2s;
+}
+
+/* ── SCROLL PROGRESS ── */
+#scroll-progress {
+  position: fixed;
+  top: 0; left: 0;
+  height: 1px;
+  background: var(--accent);
+  width: 0%;
+  z-index: 9999;
+  transition: width 0.1s linear;
+}
+
+/* ── CUSTOM CURSOR ── */
+#cursor-dot {
+  position: fixed;
+  width: 4px; height: 4px;
+  background: var(--accent);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%);
+}
+#cursor-ring {
+  position: fixed;
+  width: 28px; height: 28px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9997;
+  transform: translate(-50%, -50%);
+  transition: width 0.2s, height 0.2s, border-radius 0.2s;
+}
+#cursor-ring.on-link {
+  border-radius: 0;
+  width: 32px; height: 32px;
+}
+
+/* ── REVEAL ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s cubic-bezier(0.16,1,0.3,1),
+              transform 0.6s cubic-bezier(0.16,1,0.3,1);
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── LABEL ── */
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 32px;
+}
+
+/* ──────────────────────────────────────────
+   SECTION 1: HERO
+────────────────────────────────────────── */
+#hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 80px;
+  overflow: hidden;
+}
+
+#hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--dot-color) 1px, transparent 1px);
+  background-size: 40px 40px;
+  z-index: 0;
+  transition: background-image 0.3s;
+}
+
+#hero::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  top: 50%;
+  height: 0.5px;
+  background: var(--accent);
+  opacity: 0.3;
+  z-index: 0;
+}
+
+.scan-line {
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.15;
+  z-index: 1;
+  animation: scan 8s linear infinite;
+}
+@keyframes scan {
+  0%   { top: 0; }
+  100% { top: 100%; }
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 960px;
+}
+
+.status-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--border);
+  padding: 8px 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 64px;
+  opacity: 0;
+  transform: translateY(16px);
+  background: var(--surface);
+  transition: background 0.3s, border-color 0.3s;
+}
+.status-bar.visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.7s cubic-bezier(0.16,1,0.3,1),
+              transform 0.7s cubic-bezier(0.16,1,0.3,1),
+              background 0.3s, border-color 0.3s;
+}
+.cursor-blink {
+  display: inline-block;
+  width: 8px; height: 14px;
+  background: var(--accent);
+  animation: blink 1s step-end infinite;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+@keyframes glitch {
+  0%  { transform: translateX(0);   opacity: 1; }
+  20% { transform: translateX(-2px); opacity: 0.8; }
+  40% { transform: translateX(2px);  opacity: 1; }
+  60% { transform: translateX(-1px); opacity: 0.9; }
+  80% { transform: translateX(1px);  opacity: 1; }
+  100%{ transform: translateX(0);   opacity: 1; }
+}
+.glitch-once { animation: glitch 0.4s ease-out 1 forwards; }
+
+.hero-headline {
+  font-family: var(--font-display);
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--text);
+  margin-bottom: 24px;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: color 0.3s;
+}
+.hero-headline.visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.7s cubic-bezier(0.16,1,0.3,1) 0.12s,
+              transform 0.7s cubic-bezier(0.16,1,0.3,1) 0.12s,
+              color 0.3s;
+}
+.underline-accent {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+}
+
+.hero-sub {
+  font-size: 18px;
+  color: var(--muted);
+  max-width: 520px;
+  margin-bottom: 48px;
+  opacity: 0;
+  transform: translateY(16px);
+}
+.hero-sub.visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.7s cubic-bezier(0.16,1,0.3,1) 0.24s,
+              transform 0.7s cubic-bezier(0.16,1,0.3,1) 0.24s;
+}
+
+.cta-row {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  margin-bottom: 64px;
+  opacity: 0;
+  transform: translateY(16px);
+}
+.cta-row.visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.7s cubic-bezier(0.16,1,0.3,1) 0.36s,
+              transform 0.7s cubic-bezier(0.16,1,0.3,1) 0.36s;
+}
+
+.btn-primary {
+  display: inline-block;
+  background: var(--accent);
+  color: #000;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 16px 32px;
+  border: 1px solid var(--accent);
+  text-decoration: none;
+  cursor: none;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.btn-primary:hover {
+  background: var(--btn-hover-bg);
+  color: var(--accent);
+}
+
+.btn-secondary {
+  display: inline-block;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: none;
+  transition: color 0.2s;
+}
+.btn-secondary:hover { color: var(--text); }
+
+.metrics-bar {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+  border-top: 1px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
+  padding: 12px 0;
+  letter-spacing: 1px;
+  opacity: 0;
+  transform: translateY(16px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.3s, border-color 0.3s;
+}
+.metrics-bar.visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.7s cubic-bezier(0.16,1,0.3,1) 0.48s,
+              transform 0.7s cubic-bezier(0.16,1,0.3,1) 0.48s,
+              color 0.3s, border-color 0.3s;
+}
+
+/* ──────────────────────────────────────────
+   SECTION 2: O QUE É AXON
+────────────────────────────────────────── */
+#what {
+  background: var(--surface);
+  padding: 140px 80px;
+  transition: background 0.3s;
+}
+
+.section-headline {
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 64px;
+  transition: color 0.3s;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: start;
+}
+
+.what-text p {
+  font-size: 17px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-bottom: 24px;
+  transition: color 0.3s;
+}
+.what-text p:last-child { margin-bottom: 0; }
+
+.diagram-box {
+  border: 1px solid var(--border);
+  padding: 32px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--dim);
+  line-height: 1.7;
+  background: var(--surface-alt);
+  transition: border-color 0.3s, background 0.3s, color 0.3s;
+}
+.diagram-node {
+  color: var(--dim);
+  transition: color 0.3s, text-shadow 0.3s;
+}
+.diagram-node.lit {
+  color: var(--accent);
+  text-shadow: 0 0 8px var(--accent);
+}
+
+/* ──────────────────────────────────────────
+   SECTION 3: OUTPUTS / NICHOS
+────────────────────────────────────────── */
+#outputs {
+  background: var(--bg);
+  padding: 140px 80px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s;
+}
+
+.bg-number {
+  position: absolute;
+  right: 40px;
+  bottom: -40px;
+  font-family: var(--font-display);
+  font-size: 320px;
+  font-weight: 700;
+  color: var(--surface);
+  line-height: 1;
+  user-select: none;
+  pointer-events: none;
+  z-index: 0;
+  transition: color 0.3s;
+}
+
+.tags-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  position: relative;
+  z-index: 1;
+}
+
+.tag-item {
+  border: 1px solid var(--border);
+  padding: 20px 24px;
+  cursor: none;
+  background: var(--bg);
+  clip-path: inset(0 100% 0 0);
+  transition: border-color 0.2s, background 0.2s, clip-path 0.5s cubic-bezier(0.16,1,0.3,1);
+}
+.tag-item.visible { clip-path: inset(0 0% 0 0); }
+.tag-item:hover {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+.tag-icon {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  margin-bottom: 6px;
+  display: block;
+}
+.tag-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 4px;
+  transition: color 0.3s;
+}
+.tag-subs {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  transition: color 0.3s;
+}
+
+/* ──────────────────────────────────────────
+   SECTION 4: ESPECIFICAÇÕES
+────────────────────────────────────────── */
+#specs {
+  background: var(--surface);
+  padding: 140px 80px;
+  transition: background 0.3s;
+}
+
+.specs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin-bottom: 32px;
+}
+
+.spec-card {
+  border: 1px solid var(--border);
+  padding: 32px 28px;
+  background: var(--surface-alt);
+  transition: border-color 0.3s, background 0.3s;
+}
+
+.spec-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.spec-divider {
+  height: 1px;
+  background: var(--border);
+  margin-bottom: 20px;
+  transition: background 0.3s;
+}
+.spec-list {
+  list-style: none;
+  margin-bottom: 24px;
+}
+.spec-list li {
+  font-size: 14px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  transition: color 0.3s, border-color 0.3s;
+}
+.spec-list li:last-child { border-bottom: none; }
+
+.progress-wrap { margin-top: 16px; }
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--dim);
+  margin-bottom: 6px;
+  transition: color 0.3s;
+}
+.progress-track {
+  height: 4px;
+  background: var(--border);
+  position: relative;
+  transition: background 0.3s;
+}
+.progress-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: var(--accent);
+  width: 0%;
+  transition: width 1.2s cubic-bezier(0.16,1,0.3,1), background 0.3s;
+}
+
+.guarantee-bar {
+  border: 1px solid var(--accent);
+  background: var(--accent-glow);
+  padding: 20px 28px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: color 0.3s, background 0.3s, border-color 0.3s;
+}
+.guarantee-icon { color: var(--accent); }
+
+/* ──────────────────────────────────────────
+   SECTION 5: CTA FINAL
+────────────────────────────────────────── */
+#cta-final {
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s;
+}
+
+.radar-bg {
+  position: absolute;
+  width: 800px; height: 800px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  opacity: 0.02;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+.radar-lines {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 800px; height: 800px;
+  transform: translate(-50%, -50%);
+  opacity: 0.05;
+}
+.radar-lines::before,
+.radar-lines::after {
+  content: '';
+  position: absolute;
+  background: var(--accent);
+}
+.radar-lines::before {
+  width: 1px; height: 100%;
+  left: 50%; top: 0;
+}
+.radar-lines::after {
+  width: 100%; height: 1px;
+  top: 50%; left: 0;
+}
+
+.cta-container {
+  border: 1px solid var(--border);
+  padding: 64px 72px;
+  max-width: 680px;
+  width: 100%;
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  background: var(--surface);
+  transition: border-color 0.3s, background 0.3s;
+}
+.cta-container.border-animated {
+  animation: borderEnergize 2.4s ease-out forwards;
+}
+@keyframes borderEnergize {
+  0%   { border-color: var(--border); }
+  100% { border-color: var(--accent); box-shadow: 0 0 20px var(--shadow-cta); }
+}
+
+.cta-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--accent);
+  margin-bottom: 16px;
+}
+.cta-divider {
+  height: 1px;
+  background: var(--border);
+  margin-bottom: 40px;
+  transition: background 0.3s;
+}
+.cta-headline {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+  margin-bottom: 48px;
+  text-align: left;
+  transition: color 0.3s;
+}
+.btn-cta {
+  display: inline-block;
+  background: var(--accent);
+  color: #000;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 18px 48px;
+  border: 1px solid var(--accent);
+  text-decoration: none;
+  cursor: none;
+  margin-bottom: 40px;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.btn-cta:hover {
+  background: var(--btn-hover-bg);
+  color: var(--accent);
+}
+.cta-dashes {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+  margin-bottom: 20px;
+  letter-spacing: 2px;
+  transition: color 0.3s;
+}
+.cta-footnote {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  transition: color 0.3s;
+}
+
+/* ──────────────────────────────────────────
+   FOOTER
+────────────────────────────────────────── */
+footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 48px 80px;
+  text-align: center;
+  transition: background 0.3s, border-color 0.3s;
+}
+.footer-brand {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  letter-spacing: 3px;
+  margin-bottom: 12px;
+  transition: color 0.3s;
+}
+.footer-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 16px auto;
+  max-width: 360px;
+  transition: background 0.3s;
+}
+.footer-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  line-height: 1.8;
+  transition: color 0.3s;
+}
+
+/* ──────────────────────────────────────────
+   RESPONSIVE
+────────────────────────────────────────── */
+@media (max-width: 768px) {
+  #cursor-dot, #cursor-ring { display: none; }
+  body { cursor: auto; }
+  a, button { cursor: pointer; }
+
+  #theme-toggle {
+    top: 12px;
+    right: 12px;
+    font-size: 10px;
+    padding: 6px 10px;
+  }
+
+  #hero { padding: 80px 20px 40px; }
+  .hero-headline { font-size: 36px; }
+  .hero-sub { font-size: 16px; }
+  .cta-row { flex-direction: column; align-items: flex-start; gap: 20px; }
+
+  #what { padding: 80px 20px; }
+  .section-headline { font-size: 36px; }
+  .two-col { grid-template-columns: 1fr; gap: 48px; }
+
+  #outputs { padding: 80px 20px; }
+  .tags-grid { grid-template-columns: 1fr; }
+  .bg-number { font-size: 180px; right: 10px; }
+
+  #specs { padding: 80px 20px; }
+  .specs-grid { grid-template-columns: 1fr; }
+
+  #cta-final { padding: 40px 20px; }
+  .cta-container { padding: 40px 28px; }
+  .cta-headline { font-size: 24px; }
+
+  footer { padding: 40px 20px; }
+}
+</style>
+</head>
+<body>
+
+<div id="scroll-progress"></div>
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- Theme Toggle -->
+<button id="theme-toggle" aria-label="Toggle theme">
+  <span class="toggle-icon" id="toggle-icon">◑</span>
+  <span id="toggle-label">LIGHT_MODE</span>
+</button>
+
+<!-- ──────────────────────────────────────── -->
+<!-- SECTION 1: HERO -->
+<!-- ──────────────────────────────────────── -->
+<section id="hero">
+  <div class="scan-line"></div>
+  <div class="hero-content">
+
+    <div class="status-bar" id="status-bar">
+      <span>AXON ▸ SYS_ONLINE</span>
+      <span>◈ STATUS: OPERACIONAL</span>
+      <span>[v2.4]</span>
+      <span class="cursor-blink"></span>
+    </div>
+
+    <h1 class="hero-headline" id="hero-headline">
+      O sistema que<br>
+      transforma <span class="underline-accent">dados</span><br>
+      em ebooks.
+    </h1>
+
+    <p class="hero-sub" id="hero-sub">
+      AXON monitora tendências, estrutura conteúdo e gera
+      ebooks completos de forma autônoma. Você acessa o output.
+    </p>
+
+    <div class="cta-row" id="cta-row">
+      <a href="#cta-final" class="btn-primary">ACESSAR OUTPUTS →</a>
+      <a href="#what" class="btn-secondary">COMO FUNCIONA ↓</a>
+    </div>
+
+    <div class="metrics-bar" id="metrics-bar">
+      OUTPUTS_GERADOS:&nbsp;12&nbsp;&nbsp;·&nbsp;&nbsp;CICLO:&nbsp;ATIVO&nbsp;&nbsp;·&nbsp;&nbsp;FREQ:&nbsp;SEMANAL
+    </div>
+
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────── -->
+<!-- SECTION 2: O QUE É AXON -->
+<!-- ──────────────────────────────────────── -->
+<section id="what">
+  <div class="label reveal">◈ PROCESS_OVERVIEW</div>
+  <h2 class="section-headline reveal">
+    "Um sistema.<br>Não um criador."
+  </h2>
+
+  <div class="two-col">
+    <div class="what-text reveal">
+      <p>AXON não tem uma metodologia de vida.<br>Tem um pipeline.</p>
+      <p>Tendências são coletadas, analisadas e ranqueadas por potencial. Conteúdo é estruturado em formatos de alta retenção. O output é um ebook pronto — denso, direto, aplicável.</p>
+      <p>Sem história pessoal. Só processo.</p>
+    </div>
+
+    <div class="diagram-box reveal" id="diagram">
+<pre class="diagram-node" id="dn-outer">┌─────────────────────────────────────┐
+│  INPUT                              │
+│  <span id="dn1">╔═══════════════╗</span>              │
+│  <span id="dn2">║  TREND DATA   ║</span>              │
+│  <span id="dn3">╚═══════╤═══════╝</span>              │
+│          │                          │
+│          ▼                          │
+│  <span id="dn4">╔═══════════════╗</span>              │
+│  <span id="dn5">║  AI PIPELINE  ║</span>              │
+│  <span id="dn6">╚═══════╤═══════╝</span>              │
+│          │                          │
+│          ▼                          │
+│  <span id="dn7">╔═══════════════╗</span>              │
+│  <span id="dn8">║    OUTPUT     ║</span>              │
+│  <span id="dn9">║   [PDF 50p]   ║</span>              │
+│  <span id="dn10">╚═══════════════╝</span>             │
+│  OUTPUT                             │
+└─────────────────────────────────────┘</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────── -->
+<!-- SECTION 3: OUTPUTS / NICHOS -->
+<!-- ──────────────────────────────────────── -->
+<section id="outputs">
+  <div class="bg-number" aria-hidden="true">9</div>
+
+  <div class="label reveal" style="position:relative;z-index:1">◈ OUTPUT_CATEGORIES</div>
+  <h2 class="section-headline reveal" style="position:relative;z-index:1">
+    "Domínios que<br>o sistema cobre."
+  </h2>
+
+  <div class="tags-grid" id="tags-grid">
+    <div class="tag-item">
+      <span class="tag-icon">◈</span>
+      <span class="tag-name">MENTALIDADE</span>
+      <span class="tag-subs">Disciplina · Foco</span>
+    </div>
+    <div class="tag-item">
+      <span class="tag-icon">◈</span>
+      <span class="tag-name">PERFORMANCE</span>
+      <span class="tag-subs">Alta performance · Resultados</span>
+    </div>
+    <div class="tag-item">
+      <span class="tag-icon">◈</span>
+      <span class="tag-name">FINANÇAS PESSOAIS</span>
+      <span class="tag-subs">Gestão · Independência</span>
+    </div>
+    <div class="tag-item">
+      <span class="tag-icon">◈</span>
+      <span class="tag-name">DISCIPLINA</span>
+      <span class="tag-subs">Consistência · Rotinas</span>
+    </div>
+    <div class="tag-item">
+      <span class="tag-icon">◈</span>
+      <span class="tag-name">PRODUTIVIDADE</span>
+      <span class="tag-subs">Sistemas · Eficiência</span>
+    </div>
+    <div class="tag-item">
+      <span class="tag-icon">◈</span>
+      <span class="tag-name">CONSTRUÇÃO DE HÁBITOS</span>
+      <span class="tag-subs">Neurociência · Ciclos</span>
+    </div>
+    <div class="tag-item">
+      <span class="tag-icon">◈</span>
+      <span class="tag-name">LIDERANÇA</span>
+      <span class="tag-subs">Influência · Decisão</span>
+    </div>
+    <div class="tag-item">
+      <span class="tag-icon">◈</span>
+      <span class="tag-name">FOCO PROFUNDO</span>
+      <span class="tag-subs">Deep work · Clareza</span>
+    </div>
+    <div class="tag-item">
+      <span class="tag-icon">◈</span>
+      <span class="tag-name">INTELIGÊNCIA EMOCIONAL</span>
+      <span class="tag-subs">Regulação · Relações</span>
+    </div>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────── -->
+<!-- SECTION 4: ESPECIFICAÇÕES -->
+<!-- ──────────────────────────────────────── -->
+<section id="specs">
+  <div class="label reveal">◈ OUTPUT_SPECIFICATIONS</div>
+  <h2 class="section-headline reveal">
+    "Cada arquivo<br>segue o mesmo<br>protocolo."
+  </h2>
+
+  <div class="specs-grid reveal">
+    <div class="spec-card">
+      <div class="spec-title">VOLUME</div>
+      <div class="spec-divider"></div>
+      <ul class="spec-list">
+        <li>50+ páginas</li>
+        <li>12.000+ palavras</li>
+        <li>conteúdo denso</li>
+      </ul>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>densidade</span>
+          <span class="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" data-target="80"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-card">
+      <div class="spec-title">ESTRUTURA</div>
+      <div class="spec-divider"></div>
+      <ul class="spec-list">
+        <li>10 capítulos</li>
+        <li>+ checklists</li>
+        <li>+ plano de ação</li>
+        <li>+ glossário</li>
+      </ul>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>completude</span>
+          <span class="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" data-target="80"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-card">
+      <div class="spec-title">FORMATO</div>
+      <div class="spec-divider"></div>
+      <ul class="spec-list">
+        <li>PDF otimizado</li>
+        <li>Acesso imediato</li>
+        <li>via Kiwify</li>
+      </ul>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>disponibilidade</span>
+          <span class="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" data-target="100"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="guarantee-bar reveal">
+    <span class="guarantee-icon">◈</span>
+    <span>GARANTIA DO SISTEMA: 7 dias — devolução integral</span>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────── -->
+<!-- SECTION 5: CTA FINAL -->
+<!-- ──────────────────────────────────────── -->
+<section id="cta-final">
+  <div class="radar-bg"></div>
+  <div class="radar-lines"></div>
+
+  <div class="cta-container reveal" id="cta-box">
+    <div class="cta-label">◈ AXON · SYS_READY</div>
+    <div class="cta-divider"></div>
+    <p class="cta-headline">
+      "O sistema está ativo.<br>
+      O conhecimento está disponível.<br>
+      A decisão é sua."
+    </p>
+    <a href="https://kiwify.com.br" class="btn-cta">ACESSAR OUTPUTS NA KIWIFY →</a>
+    <div class="cta-dashes">── ── ── ── ── ── ── ── ── ── ── ──</div>
+    <div class="cta-footnote">Garantia 7 dias · Acesso imediato · PDF</div>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────── -->
+<!-- FOOTER -->
+<!-- ──────────────────────────────────────── -->
+<footer>
+  <div class="footer-brand">AXON · AUTONOMOUS KNOWLEDGE ENGINE</div>
+  <div class="footer-divider"></div>
+  <div class="footer-sub">
+    Sistema ativo. Outputs disponíveis em Kiwify.<br>
+    Todos os direitos reservados. © 2025
+  </div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  // ── THEME TOGGLE ──────────────────────────
+  const html        = document.documentElement;
+  const toggleBtn   = document.getElementById('theme-toggle');
+  const toggleLabel = document.getElementById('toggle-label');
+  const toggleIcon  = document.getElementById('toggle-icon');
+
+  const DARK  = 'dark';
+  const LIGHT = 'light';
+
+  function applyTheme(theme) {
+    html.setAttribute('data-theme', theme);
+    localStorage.setItem('axon-theme', theme);
+    if (theme === DARK) {
+      toggleLabel.textContent = 'LIGHT_MODE';
+      toggleIcon.textContent  = '◑';
+    } else {
+      toggleLabel.textContent = 'DARK_MODE';
+      toggleIcon.textContent  = '◐';
+    }
+  }
+
+  // Initial theme: localStorage → prefers-color-scheme → dark
+  const saved = localStorage.getItem('axon-theme');
+  if (saved === LIGHT || saved === DARK) {
+    applyTheme(saved);
+  } else {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(prefersDark ? DARK : LIGHT);
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    const current = html.getAttribute('data-theme');
+    applyTheme(current === DARK ? LIGHT : DARK);
+  });
+
+  // ── SCROLL PROGRESS ──────────────────────
+  const progress = document.getElementById('scroll-progress');
+  window.addEventListener('scroll', () => {
+    const scrollTop  = window.scrollY;
+    const docHeight  = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + '%';
+  }, { passive: true });
+
+  // ── CUSTOM CURSOR ─────────────────────────
+  const dot  = document.getElementById('cursor-dot');
+  const ring = document.getElementById('cursor-ring');
+
+  if (window.innerWidth > 768 && dot && ring) {
+    let mx = 0, my = 0, rx = 0, ry = 0;
+
+    document.addEventListener('mousemove', (e) => {
+      mx = e.clientX; my = e.clientY;
+      dot.style.left = mx + 'px';
+      dot.style.top  = my + 'px';
+    });
+
+    (function animateCursor() {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px';
+      ring.style.top  = ry + 'px';
+      requestAnimationFrame(animateCursor);
+    })();
+
+    document.querySelectorAll('a, button, .tag-item').forEach(el => {
+      el.addEventListener('mouseenter', () => ring.classList.add('on-link'));
+      el.addEventListener('mouseleave', () => ring.classList.remove('on-link'));
+    });
+  }
+
+  // ── HERO ENTRANCE ─────────────────────────
+  window.addEventListener('load', () => {
+    ['status-bar','hero-headline','hero-sub','cta-row','metrics-bar'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('visible');
+    });
+    const sb = document.getElementById('status-bar');
+    if (sb) {
+      setTimeout(() => {
+        sb.classList.add('glitch-once');
+        setTimeout(() => sb.classList.remove('glitch-once'), 500);
+      }, 300);
+    }
+  });
+
+  // ── REVEAL ON SCROLL ──────────────────────
+  const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        revealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+  // ── DIAGRAM NODES ─────────────────────────
+  const diagram = document.getElementById('diagram');
+  const nodeGroups = [['dn1','dn2','dn3'],['dn4','dn5','dn6'],['dn7','dn8','dn9','dn10']];
+  let diagramDone = false;
+
+  new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting && !diagramDone) {
+        diagramDone = true;
+        nodeGroups.forEach((grp, gi) => {
+          grp.forEach(id => {
+            setTimeout(() => {
+              const el = document.getElementById(id);
+              if (el) el.classList.add('lit');
+            }, gi * 400);
+          });
+        });
+      }
+    });
+  }, { threshold: 0.3 }).observe(diagram);
+
+  // ── TAGS ANIMATION ────────────────────────
+  const tagItems = document.querySelectorAll('.tag-item');
+  let tagsDone = false;
+
+  new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting && !tagsDone) {
+        tagsDone = true;
+        tagItems.forEach((tag, i) => setTimeout(() => tag.classList.add('visible'), i * 60));
+      }
+    });
+  }, { threshold: 0.1 }).observe(document.getElementById('tags-grid'));
+
+  // ── PROGRESS BARS ─────────────────────────
+  function animateCount(el, from, to, duration, suffix) {
+    if (!el) return;
+    const start = performance.now();
+    (function step(now) {
+      const t     = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.floor(from + (to - from) * eased) + (suffix || '');
+      if (t < 1) requestAnimationFrame(step);
+    })(start);
+  }
+
+  const fills = document.querySelectorAll('.progress-fill');
+  let barsDone = false;
+
+  new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting && !barsDone) {
+        barsDone = true;
+        fills.forEach((fill, i) => {
+          const target = parseInt(fill.dataset.target, 10);
+          const pctEl  = fill.closest('.progress-wrap').querySelector('.progress-pct');
+          setTimeout(() => {
+            fill.style.width = target + '%';
+            animateCount(pctEl, 0, target, 1200, '%');
+          }, i * 200);
+        });
+      }
+    });
+  }, { threshold: 0.3 }).observe(document.getElementById('specs'));
+
+  // ── CTA BORDER ENERGIZE ───────────────────
+  const ctaBox = document.getElementById('cta-box');
+  new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('border-animated');
+      }
+    });
+  }, { threshold: 0.4 }).observe(ctaBox);
+
+})();
+</script>
+</body>
+</html>
